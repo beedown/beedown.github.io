@@ -43,10 +43,10 @@ button,label,select{cursor:pointer}
 .cpb:disabled{opacity:.7;cursor:progress}
 .tblk{grid-area:t}
 .screen{position:relative;overflow:hidden;background:#000;line-height:0}
-#jelly{display:block;width:100%;aspect-ratio:4/1;background:#000;touch-action:pan-y;cursor:crosshair}
+#jelly{display:block;width:100%;aspect-ratio:6/1;background:#000;touch-action:pan-y;cursor:crosshair}
 #glow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:blur(8px);mix-blend-mode:screen;opacity:.65}
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.6) 100%),linear-gradient(rgba(0,0,0,0) 75%,#000)}
-@media(max-width:699px){#jelly{aspect-ratio:1.5/1}#glow{display:none}}
+@media(max-width:699px){#jelly{aspect-ratio:2.4/1}#glow{display:none}}
 .figs{grid-area:f;justify-self:end;display:flex;gap:clamp(22px,3vw,44px);margin:0;padding-bottom:8px}
 .figs div{display:grid}
 .figs b{font:800 clamp(36px,4vw,52px)/1 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -697,7 +697,7 @@ function startle(){
 }
 function setup(){
   var cssW=cv.clientWidth||320,dpr=Math.min(window.devicePixelRatio||1,2);
-  var asp=matchMedia('(min-width:700px)').matches?4:1.5;
+  var asp=matchMedia('(min-width:700px)').matches?6:2.4;
   cols=clamp(Math.round(cssW/2.8*quality),80,168);
   cw=Math.max(5,Math.round(cssW*dpr/cols));
   while(cols*cw>1700&&cw>5)cw--;
@@ -710,9 +710,9 @@ function setup(){
   BL=new Float32Array(sc*sr);BW=new Float32Array(sc*sr);HSH=new Float32Array(N);
   GI=new Uint8Array(N);CR=new Uint8Array(N);CG=new Uint8Array(N);CB=new Uint8Array(N);rowShift=new Int8Array(rows);
   for(var r=0,i=0;r<rows;r++)for(var c=0;c<cols;c++,i++)HSH[i]=h2(c,r);
-  var ms=XR>1.5?1.05:0.86;
+  var ms=XR>2.5?0.74:XR>1.5?0.9:0.8;
   jellies=[new Jelly(ms,1,22,18,4,true),new Jelly(ms*0.40,0.6,9,12,2,false),new Jelly(ms*0.28,0.45,7,10,0,false)];
-  jellies[0].place(-XR*0.12,-YR*0.30);jellies[1].place(XR*0.62,-YR*0.10);jellies[2].place(-XR*0.66,YR*0.20);
+  jellies[0].place(-XR*0.12,-YR*0.02);jellies[1].place(XR*0.62,-YR*0.10);jellies[2].place(-XR*0.66,YR*0.20);
   var ns=150;snow={n:ns,x:new Float32Array(ns),y:new Float32Array(ns),z:new Float32Array(ns)};
   for(var p=0;p<ns;p++){snow.x[p]=(Math.random()*2-1)*XR;snow.y[p]=(Math.random()*2-1)*YR;snow.z[p]=0.25+0.75*Math.random();}
   sparks=[];buildAtlas();
@@ -742,7 +742,7 @@ function step(dt,t){
   var tracking=ptr.hold||t<ptr.until,slowK=reduce?0.35:1,d60=dt*60,damp=Math.pow(0.92,d60);
   for(var ji=0;ji<jellies.length;ji++){
     var J=jellies[ji],s=J.s,follow=J.main&&tracking;
-    var bx=XR-0.5*s,byT=-YR+0.47*s,byB=YR-0.8*s;if(byB<byT+0.1)byB=byT+0.1;
+    var bx=XR-0.5*s,byT=-YR+0.66*s,byB=YR-1.05*s;if(byB<byT+0.1)byB=byT+0.1;
     if(follow){J.tx=clamp(ptr.x,-bx,bx);J.ty=clamp(ptr.y,byT,byB+0.4*s);}
     else if(t>J.next){J.tx=(Math.random()*2-1)*bx;J.ty=byT+Math.random()*(byB-byT);J.next=t+5+Math.random()*6;}
     var dx=J.tx-J.x,dy=J.ty-J.y,dist=Math.hypot(dx,dy),hunting=follow&&dist>0.22*s;
@@ -755,7 +755,7 @@ function step(dt,t){
     J.sp+=(K*(dc>0?dc:0)-2.2*J.sp)*dt;
     var hx=Math.cos(J.ang),hy=Math.sin(J.ang);
     J.x+=hx*J.sp*dt;J.y+=hy*J.sp*dt+0.018*s*dt;
-    J.x=clamp(J.x,-XR-0.2,XR+0.2);J.y=clamp(J.y,-YR-0.2,YR+0.2);
+    J.x=clamp(J.x,-XR-0.2,XR+0.2);J.y=clamp(J.y,-YR+0.58*s,YR+0.2);
     if(J.flash>0)J.flash=Math.max(0,J.flash-dt/1.3);
     var w=0.52*s*(1-0.24*J.c),hh=0.40*s*(1+0.20*J.c),qx=-hy,qy=hx;
     for(var ri=0;ri<J.ropes.length;ri++){
