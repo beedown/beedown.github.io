@@ -32,7 +32,9 @@ button,label,select{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .top{position:relative;overflow:hidden;background:#000;color:#fff;border-bottom:8px solid var(--red)}
 .top :focus-visible{outline-color:#fff}
-.hd{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t f";align-items:end;gap:20px 48px;padding-top:clamp(22px,3vw,36px);padding-bottom:clamp(28px,4vw,44px)}
+.hd{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t f";align-items:end;gap:20px 48px;padding-top:clamp(130px,15vw,210px);padding-bottom:clamp(26px,3.4vw,44px);pointer-events:none}
+.hd .ttl,.hd button,.hd .figs{pointer-events:auto}
+.ttl,.figs{text-shadow:0 2px 22px rgb(0 0 0/.8),0 1px 3px rgb(0 0 0/.6)}
 .ttl{display:block;width:100%;background:transparent;border:0;border-bottom:2px dashed transparent;border-radius:0;color:#fff;font:800 clamp(40px,6.4vw,88px)/1.02 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.03em;padding:0 0 6px;margin:0;text-overflow:ellipsis}
 .ttl:hover:not([readonly]),.ttl:focus{border-bottom-color:rgb(255 255 255/.5);outline:0}
 .hbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
@@ -42,11 +44,11 @@ button,label,select{cursor:pointer}
 .cpb.alt:hover{background:rgb(255 255 255/.12)}
 .cpb:disabled{opacity:.7;cursor:progress}
 .tblk{grid-area:t}
-.screen{position:relative;overflow:hidden;background:#000;line-height:0}
-#jelly{display:block;width:100%;aspect-ratio:6/1;background:#000;touch-action:pan-y;cursor:crosshair}
+.screen{position:absolute;inset:0;overflow:hidden;background:#000;line-height:0}
+#jelly{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#000;touch-action:pan-y;cursor:crosshair}
 #glow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:blur(8px);mix-blend-mode:screen;opacity:.65}
-.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.6) 100%),linear-gradient(rgba(0,0,0,0) 75%,#000)}
-@media(max-width:699px){#jelly{aspect-ratio:2.4/1}#glow{display:none}}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.55) 100%),linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.55) 40%,rgba(0,0,0,0) 72%)}
+@media(max-width:699px){#glow{display:none}.hd{padding-top:120px}}
 .figs{grid-area:f;justify-self:end;display:flex;gap:clamp(22px,3vw,44px);margin:0;padding-bottom:8px}
 .figs div{display:grid}
 .figs b{font:800 clamp(36px,4vw,52px)/1 Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -194,7 +196,7 @@ dialog::backdrop{background:rgb(0 0 0/.6)}
   <div class="wrap hd">
     <div class="tblk">
       <input id="ttl" class="ttl" value="My wishlist" maxlength="60" aria-label="Wishlist title" autocomplete="off" spellcheck="false">
-      <div class="hbtns"><button type="button" id="copy" class="cpb">Copy list to share</button><button type="button" id="dlsite" class="cpb alt" hidden="">Download as website</button></div>
+      <div class="hbtns"><button type="button" id="copy" class="cpb">Copy website link</button><button type="button" id="dlsite" class="cpb alt" hidden="">Download as website</button></div>
     </div>
     <div class="figs" id="stats" aria-live="polite"></div>
   </div>
@@ -394,7 +396,7 @@ ${canWrite?`<div class="dacts"><button type="button" class="primary" data-v="res
 }
 function showCopy(txt){
   curId=null;
-  $('#dvb').innerHTML=`<div class="info"><h2 id="dvt">Copy your list</h2><p class="dnotes">Select the text below and copy it into a message or email.</p><textarea class="cpy" id="cpy" readonly></textarea></div>`;
+  $('#dvb').innerHTML=`<div class="info"><h2 id="dvt">Your website link</h2><p class="dnotes">Select the link below, copy it, and send it to anyone.</p><textarea class="cpy" id="cpy" readonly style="min-height:90px"></textarea></div>`;
   $('#cpy').value=txt;if(!dv.open)dv.showModal();$('#cpy').select();
 }
 
@@ -509,10 +511,11 @@ $('#sort').addEventListener('change',e=>{F.sort=e.target.value;saveUi();render()
 $('#hide').addEventListener('change',e=>{F.hide=e.target.checked;saveUi();render()});
 $('#clr').addEventListener('click',()=>{F.q='';F.cat='All';F.hide=false;$('#q').value='';$('#hide').checked=false;saveUi();render()});
 $('#clearEx').addEventListener('click',async()=>{const ex=items.filter(i=>i.ex);for(const i of ex)await drop(i.id);toast('Examples removed. The list is all yours.')});
+const SHARE_URL='https://claude.ai/artifact/Mes6LgNaf1TmKQegNeYGfj';
+const siteUrl=()=>SNAP&&SNAP.site&&/^https:/.test(location.href)?location.href.split('#')[0]:SHARE_URL;
 $('#copy').addEventListener('click',async()=>{
-  const L=view().filter(i=>!i.got);if(!L.length){toast('Nothing to copy yet.');return}
-  const txt=(meta.title||'My wishlist')+'\n\n'+L.map(i=>{const u=allLinks(i)[0],p=priceOf(i);return `• ${i.name}${p!==null?' – '+money(p,i.cur):''}${i.notes?'\n  '+i.notes:''}${u?'\n  '+u:''}`}).join('\n\n');
-  try{await navigator.clipboard.writeText(txt);toast('Copied. Paste it into a message or email.')}catch{showCopy(txt)}
+  const u=siteUrl();
+  try{await navigator.clipboard.writeText(u);toast('Link copied. Paste it into a message to share your list.')}catch{showCopy(u)}
 });
 ttl.addEventListener('keydown',e=>{if(e.key==='Enter')ttl.blur()});
 ttl.addEventListener('change',()=>{
@@ -627,7 +630,7 @@ try{const r=JSON.parse(sessionStorage.getItem('wishlist.restore')||'null');if(r)
 if(SNAP&&Array.isArray(SNAP.items)){items=SNAP.items.filter(i=>i&&typeof i.id==='string');meta={...meta,...(SNAP.meta||{})};ready=true;showTitle();render()}
 function offline(){
   canWrite=false;applyRO();render();
-  if(ready)status(`Last updated ${SNAP&&SNAP.at?fmtDate(SNAP.at):'recently'}. Want to give one of these? Let the list’s owner know, so nobody buys the same gift twice.`);
+  if(ready)status(`Last updated ${SNAP&&SNAP.at?fmtDate(SNAP.at):'recently'}.`);
   else{$('#grid').innerHTML='';$('#stats').innerHTML='';$('#copy').hidden=true;status('This wishlist can’t be shown here. Sign in to Claude, then open the link again.')}
 }
 (async()=>{
@@ -697,13 +700,13 @@ function startle(){
 }
 function setup(){
   var cssW=cv.clientWidth||320,dpr=Math.min(window.devicePixelRatio||1,2);
-  var asp=matchMedia('(min-width:700px)').matches?6:2.4;
+  var bh=cv.parentElement.clientHeight||Math.round(cssW/3),asp=cssW/Math.max(60,bh);
   cols=clamp(Math.round(cssW/2.8*quality),80,168);
   cw=Math.max(5,Math.round(cssW*dpr/cols));
   while(cols*cw>1700&&cw>5)cw--;
   ch=Math.round(cw*1.12);
   W=cols*cw;rows=Math.max(24,Math.round(W/asp/ch));H=rows*ch;
-  cv.width=W;cv.height=H;cv.style.aspectRatio=W+' / '+H;
+  cv.width=W;cv.height=H;
   glow.width=Math.max(8,W>>2);glow.height=Math.max(8,H>>2);
   A=W/H;XR=YR*A;N=cols*rows;sc=cols*2;sr=rows*2;
   img=ctx.createImageData(W,H);buf32=new Uint32Array(img.data.buffer);
@@ -712,7 +715,7 @@ function setup(){
   for(var r=0,i=0;r<rows;r++)for(var c=0;c<cols;c++,i++)HSH[i]=h2(c,r);
   var ms=XR>2.5?0.74:XR>1.5?0.9:0.8;
   jellies=[new Jelly(ms,1,22,18,4,true),new Jelly(ms*0.40,0.6,9,12,2,false),new Jelly(ms*0.28,0.45,7,10,0,false)];
-  jellies[0].place(-XR*0.12,-YR*0.02);jellies[1].place(XR*0.62,-YR*0.10);jellies[2].place(-XR*0.66,YR*0.20);
+  jellies[0].place(XR*0.30,-YR*0.10);jellies[1].place(XR*0.78,-YR*0.30);jellies[2].place(-XR*0.62,-YR*0.45);
   var ns=150;snow={n:ns,x:new Float32Array(ns),y:new Float32Array(ns),z:new Float32Array(ns)};
   for(var p=0;p<ns;p++){snow.x[p]=(Math.random()*2-1)*XR;snow.y[p]=(Math.random()*2-1)*YR;snow.z[p]=0.25+0.75*Math.random();}
   sparks=[];buildAtlas();
@@ -744,7 +747,7 @@ function step(dt,t){
     var J=jellies[ji],s=J.s,follow=J.main&&tracking;
     var bx=XR-0.5*s,byT=-YR+0.66*s,byB=YR-1.05*s;if(byB<byT+0.1)byB=byT+0.1;
     if(follow){J.tx=clamp(ptr.x,-bx,bx);J.ty=clamp(ptr.y,byT,byB+0.4*s);}
-    else if(t>J.next){J.tx=(Math.random()*2-1)*bx;J.ty=byT+Math.random()*(byB-byT);J.next=t+5+Math.random()*6;}
+    else if(t>J.next){J.tx=(J.main?-0.15+1.15*Math.random():Math.random()*2-1)*bx;J.ty=byT+Math.random()*(byB-byT);J.next=t+5+Math.random()*6;}
     var dx=J.tx-J.x,dy=J.ty-J.y,dist=Math.hypot(dx,dy),hunting=follow&&dist>0.22*s;
     var des=dist<0.14*s?-PI/2:Math.atan2(dy,dx),diff=des-J.ang;diff-=PI2*Math.round(diff/PI2);
     J.ang+=clamp(diff,-1,1)*(hunting?1.7:0.55)*dt*slowK;
@@ -925,8 +928,8 @@ cv.addEventListener('pointermove',function(e){setPtr(e);if(e.pointerType==='mous
 cv.addEventListener('pointerleave',function(){ptr.hold=false;ptr.until=performance.now()/1000+0.6;});
 cv.addEventListener('pointerdown',function(e){setPtr(e);var t=performance.now()/1000;if(e.pointerType==='mouse')ptr.hold=true;else ptr.until=t+3;startle();});
 setup();
-var rsT=0,lastW=cv.clientWidth;
-function onSize(){var w=cv.clientWidth;if(Math.abs(w-lastW)<2)return;lastW=w;clearTimeout(rsT);rsT=setTimeout(setup,120);}
+var rsT=0,lastW=cv.clientWidth,lastH=cv.parentElement.clientHeight;
+function onSize(){var w=cv.clientWidth,h=cv.parentElement.clientHeight;if(Math.abs(w-lastW)<2&&Math.abs(h-lastH)<2)return;lastW=w;lastH=h;clearTimeout(rsT);rsT=setTimeout(setup,120);}
 var jro=new ResizeObserver(onSize);jro.observe(cv.parentElement);
 var jio=new IntersectionObserver(function(en){visible=en[0].isIntersecting;});jio.observe(cv);
 if(document.fonts&&document.fonts.load)document.fonts.load("700 16px 'IBM Plex Mono'").then(function(){buildAtlas();},function(){});
